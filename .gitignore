@@ -1,0 +1,45 @@
+# ── Secrets / env ──
+.env
+.env.local
+.env.production
+.env.*.local
+*-credentials.json
+service-account*.json
+
+# ── Throwaway diagnostics (local only) ──
+backend/check_creds.py
+backend/openssl_legacy.cnf
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.uv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+backend/openapi.json
+
+# ── Node / Next.js ──
+node_modules/
+.next/
+out/
+.vercel/
+frontend/src/types/api.generated.ts
+next-env.d.ts
+*.tsbuildinfo
+
+# ── Storage / artifacts ──
+storage/
+*.pptx
+
+# ── OS / editor ──
+.DS_Store
+.idea/
+.vscode/
+*.log
+/backend/uv.lock
+/package-lock.json
+/frontend/package-lock.json

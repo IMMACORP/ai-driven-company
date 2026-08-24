@@ -1,0 +1,98 @@
+export const activity = {
+  vi: {
+    title: "Agent Activity",
+    description: "Timeline chi tiết: graph events, LLM calls và tool invocations theo workflow.",
+    entries: "{count} entries",
+    error: "Lỗi",
+    allAgents: "Tất cả agent",
+    logTitle: "Activity log",
+    workflowLink: "workflow",
+    periods: {
+      today: "Hôm nay",
+      days7: "7 ngày",
+      days30: "30 ngày",
+    },
+    kind: {
+      llm: "LLM",
+      tool: "Tool",
+      agent: "Agent",
+    },
+    col: {
+      time: "Thời gian",
+      kind: "Loại",
+      agent: "Agent",
+      model: "Model",
+      event: "Event",
+      company: "Công ty",
+      detail: "Chi tiết",
+    },
+    metrics: {
+      thinkingOn: "thinking on",
+      thinkingOff: "thinking off",
+      effort: "effort {effort}",
+      in: "in {count}",
+      out: "out {count}",
+    },
+    detail: {
+      expand: "Xem đầy đủ",
+      collapse: "Thu gọn",
+    },
+    empty: {
+      title: "Chưa có hoạt động",
+      description: "Chạy workflow hoặc gọi LLM để thấy lịch sử tại đây.",
+    },
+    pagination: {
+      previous: "Trước",
+      next: "Sau",
+      page: "Trang {page} · {shown}/{total}",
+    },
+  },
+  ja: {
+    title: "エージェントアクティビティ",
+    description: "詳細タイムライン：ワークフローごとのグラフイベント、LLM呼び出し、ツール実行。",
+    entries: "{count} 件",
+    error: "エラー",
+    allAgents: "すべてのエージェント",
+    logTitle: "アクティビティログ",
+    workflowLink: "ワークフロー",
+    periods: {
+      today: "本日",
+      days7: "7日間",
+      days30: "30日間",
+    },
+    kind: {
+      llm: "LLM",
+      tool: "ツール",
+      agent: "エージェント",
+    },
+    col: {
+      time: "時刻",
+      kind: "種別",
+      agent: "エージェント",
+      model: "モデル",
+      event: "イベント",
+      company: "会社",
+      detail: "詳細",
+    },
+    metrics: {
+      thinkingOn: "thinking on",
+      thinkingOff: "thinking off",
+      effort: "effort {effort}",
+      in: "in {count}",
+      out: "out {count}",
+    },
+    detail: {
+      expand: "全文を表示",
+      collapse: "折りたたむ",
+    },
+    empty: {
+      title: "アクティビティがありません",
+      description: "ワークフローを実行するかLLMを呼び出すと、ここに履歴が表示されます。",
+    },
+    pagination: {
+      previous: "前へ",
+      next: "次へ",
+      page: "ページ {page} · {shown}/{total}",
+    },
+  },
+};

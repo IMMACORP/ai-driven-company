@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ai_revenue
+    ports:
+      # Host port đổi được qua .env (POSTGRES_PORT) để chạy nhiều stack song song
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-8001}:8000"
+    env_file:
+      - .env.local
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/ai_revenue
+      APP_ENV: ${APP_ENV:-local}
+      # CORS + link opt-out theo host port của FRONTEND (đổi qua .env)
+      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3001}
+      PUBLIC_BASE_URL: http://localhost:${FRONTEND_PORT:-3001}
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/scripts:/app/scripts
+      - ./mcp-servers:/app/mcp-servers
+      - ./schemas:/app/schemas
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3001}:3000"
+    env_file:
+      - .env.local
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+      # Browser gọi qua chính origin frontend → proxy về backend nội bộ (next.config
+      # rewrites). Nhờ vậy chỉ FRONTEND_PORT ảnh hưởng browser → chạy nhiều stack dễ,
+      # không cần sửa .env.local. Ghi đè giá trị absolute (native) trong .env.local.
+      NEXT_PUBLIC_API_URL: /api/v1
+      NEXT_PUBLIC_SSE_URL: /events/stream
+      # Ngôn ngữ mặc định của UI — đổi qua .env (DEFAULT_LOCALE). Bỏ trống → "vi".
+      NEXT_PUBLIC_DEFAULT_LOCALE: ${DEFAULT_LOCALE:-vi}
+      # Tên app hiển thị — đổi qua .env (APP_NAME). Bỏ trống → "AI Revenue Squad".
+      NEXT_PUBLIC_APP_NAME: ${APP_NAME:-AI Revenue Squad}
+    volumes:
+      - ./frontend:/app
+      # node_modules + .next để trên volume container (KHÔNG bind-mount Windows) →
+      # đọc/ghi nhanh; Next dev đọc/ghi 2 thư mục này rất nhiều khi compile route.
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

@@ -1,0 +1,271 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   AI Revenue Squad — Design System
+   Tailwind v4 (CSS-first). Semantic tokens flip via [data-theme] / system pref.
+   Utilities generated: bg-bg, bg-surface, text-fg, text-muted, border-border,
+   ring-primary, text-success, bg-success-soft, font-sans, font-mono,
+   shadow-card, rounded-* …
+   ============================================================================ */
+
+@theme inline {
+  /* Surfaces & text */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-elevated: var(--elevated);
+  --color-overlay: var(--overlay);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+
+  /* Brand */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-link: var(--link);
+
+  /* Status — solid + soft tint + on-tint foreground */
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-fg: var(--success-fg);
+
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-fg: var(--warning-fg);
+
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fg: var(--danger-fg);
+
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-fg: var(--info-fg);
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono",
+    "Roboto Mono", Menlo, Consolas, monospace;
+
+  /* Radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Elevation — subtle, premium (no heavy drop shadows) */
+  --shadow-xs: 0 1px 2px 0 var(--shadow-color-1);
+  --shadow-card: 0 1px 2px 0 var(--shadow-color-1), 0 1px 3px 0 var(--shadow-color-1);
+  --shadow-md: 0 4px 12px -2px var(--shadow-color-2), 0 2px 6px -2px var(--shadow-color-1);
+  --shadow-lg: 0 12px 28px -6px var(--shadow-color-2), 0 6px 12px -4px var(--shadow-color-1);
+}
+
+/* ── Light theme (default) ──────────────────────────────────────────────── */
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --elevated: #ffffff;
+  --overlay: rgba(15, 18, 24, 0.45);
+
+  --border: #e6e8ec;
+  --border-strong: #d4d8df;
+
+  --fg: #14171c;
+  --muted: #58606b;
+  --subtle: #8a929e;
+
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-fg: #ffffff;
+  --primary-soft: #eef0fe;
+  --link: #4f46e5;
+
+  --success: #15803d;
+  --success-soft: #e7f6ec;
+  --success-fg: #14622f;
+
+  --warning: #b45309;
+  --warning-soft: #fcf2e2;
+  --warning-fg: #8a4708;
+
+  --danger: #dc2626;
+  --danger-soft: #fdeaea;
+  --danger-fg: #b21c1c;
+
+  --info: #2563eb;
+  --info-soft: #e8f0fe;
+  --info-fg: #1d4ed8;
+
+  --shadow-color-1: rgba(15, 18, 24, 0.06);
+  --shadow-color-2: rgba(15, 18, 24, 0.08);
+
+  color-scheme: light;
+}
+
+/* ── Dark theme ─────────────────────────────────────────────────────────── */
+:root[data-theme="dark"] {
+  --bg: #0a0b0e;
+  --surface: #131519;
+  --surface-2: #1a1d23;
+  --elevated: #1c2027;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --border: #23262d;
+  --border-strong: #30343d;
+
+  --fg: #e9ebef;
+  --muted: #9aa3af;
+  --subtle: #6b7480;
+
+  --primary: #6366f1;
+  --primary-hover: #7c7ff5;
+  --primary-fg: #ffffff;
+  --primary-soft: #1e1f3a;
+  --link: #a5b4fc;
+
+  --success: #34d399;
+  --success-soft: #102a22;
+  --success-fg: #6ee7b7;
+
+  --warning: #fbbf24;
+  --warning-soft: #2a2010;
+  --warning-fg: #fcd34d;
+
+  --danger: #f87171;
+  --danger-soft: #2c1416;
+  --danger-fg: #fca5a5;
+
+  --info: #60a5fa;
+  --info-soft: #0f2033;
+  --info-fg: #93c5fd;
+
+  --shadow-color-1: rgba(0, 0, 0, 0.4);
+  --shadow-color-2: rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}
+
+/* Follow OS preference when the user hasn't picked a theme explicitly. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0b0e;
+    --surface: #131519;
+    --surface-2: #1a1d23;
+    --elevated: #1c2027;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --border: #23262d;
+    --border-strong: #30343d;
+    --fg: #e9ebef;
+    --muted: #9aa3af;
+    --subtle: #6b7480;
+    --primary: #6366f1;
+    --primary-hover: #7c7ff5;
+    --primary-fg: #ffffff;
+    --primary-soft: #1e1f3a;
+    --link: #a5b4fc;
+    --success: #34d399;
+    --success-soft: #102a22;
+    --success-fg: #6ee7b7;
+    --warning: #fbbf24;
+    --warning-soft: #2a2010;
+    --warning-fg: #fcd34d;
+    --danger: #f87171;
+    --danger-soft: #2c1416;
+    --danger-fg: #fca5a5;
+    --info: #60a5fa;
+    --info-soft: #0f2033;
+    --info-fg: #93c5fd;
+    --shadow-color-1: rgba(0, 0, 0, 0.4);
+    --shadow-color-2: rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+* {
+  border-color: var(--border);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+::selection {
+  background: color-mix(in oklab, var(--primary) 28%, transparent);
+}
+
+/* Accessible focus — visible only for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Custom scrollbars (premium, subtle) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--subtle);
+  background-clip: padding-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Reusable motion */
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-overlay-in { animation: overlay-in 0.15s ease-out; }
+.animate-dialog-in { animation: dialog-in 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-toast-in { animation: toast-in 0.2s cubic-bezier(0.16, 1, 0.3, 1); }

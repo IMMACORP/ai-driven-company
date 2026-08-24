@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phân tích Multi-Agent LangGraph — Sample Co Revenue Bot</title>
+<style>
+  :root{
+    --bg:#0f1419; --bg2:#161b22; --panel:#1c2330; --border:#2a3441;
+    --txt:#d7dee8; --muted:#8b97a7; --head:#f0f4f9;
+    --accent:#6ea8fe; --accent2:#9d7bff; --green:#3fb950; --amber:#e3b341;
+    --red:#f85149; --cyan:#56d4dd; --codebg:#11161d;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    font-size:15.5px; line-height:1.7;
+  }
+  .wrap{display:flex; max-width:1500px; margin:0 auto;}
+
+  /* Sidebar */
+  nav{
+    width:280px; flex:0 0 280px; position:sticky; top:0; height:100vh; overflow-y:auto;
+    background:var(--bg2); border-right:1px solid var(--border); padding:24px 18px;
+  }
+  nav h2{font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 14px;}
+  nav .brand{font-size:16px; font-weight:700; color:var(--head); margin-bottom:4px; line-height:1.35;}
+  nav .sub{font-size:12px; color:var(--muted); margin-bottom:22px;}
+  nav a{
+    display:block; color:var(--txt); text-decoration:none; padding:7px 12px; border-radius:7px;
+    font-size:14px; margin-bottom:2px; border-left:2px solid transparent; transition:.15s;
+  }
+  nav a:hover{background:var(--panel); color:var(--head); border-left-color:var(--accent);}
+  nav a .n{color:var(--accent); font-weight:700; margin-right:8px;}
+
+  /* Main */
+  main{flex:1; padding:40px 52px 120px; min-width:0; max-width:1100px;}
+  header.hero{
+    border:1px solid var(--border); border-radius:14px; padding:30px 34px; margin-bottom:38px;
+    background:linear-gradient(135deg,#1a2233 0%,#171c26 100%);
+  }
+  header.hero h1{margin:0 0 10px; font-size:27px; color:var(--head); line-height:1.3;}
+  header.hero p{margin:6px 0; color:var(--muted); font-size:14.5px;}
+  .badges{margin-top:16px; display:flex; flex-wrap:wrap; gap:8px;}
+  .badge{
+    font-size:12.5px; padding:4px 11px; border-radius:20px; background:var(--panel);
+    border:1px solid var(--border); color:var(--cyan); font-weight:600;
+  }
+
+  section{margin-bottom:48px; scroll-margin-top:20px;}
+  h2.step{
+    font-size:21px; color:var(--head); margin:0 0 18px; padding-bottom:12px;
+    border-bottom:2px solid var(--border); display:flex; align-items:center; gap:12px;
+  }
+  h2.step .num{
+    flex:0 0 auto; width:34px; height:34px; border-radius:9px; font-size:15px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0b0e14;
+    display:flex; align-items:center; justify-content:center; font-weight:800;
+  }
+  h3{color:var(--head); font-size:17px; margin:28px 0 12px;}
+  h4{color:var(--accent); font-size:15px; margin:20px 0 8px;}
+  p{margin:10px 0;}
+  a.inline{color:var(--accent);}
+  code{
+    background:var(--codebg); padding:1.5px 6px; border-radius:5px; font-size:13px;
+    font-family:"SF Mono", Menlo,Consolas,"Roboto Mono",monospace; color:#e3b7ff;
+    border:1px solid #222b36;
+  }
+  pre{
+    background:var(--codebg); border:1px solid var(--border); border-radius:10px;
+    padding:18px 20px; overflow-x:auto; font-size:13px; line-height:1.6;
+    font-family:"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+  }
+  pre code{background:none; border:none; padding:0; color:#c9d4e2; font-size:13px;}
+  pre.diagram{font-size:12px; line-height:1.45; color:#9fd0e0; background:#0c1117;}
+
+  table{border-collapse:collapse; width:100%; margin:16px 0; font-size:13.5px;}
+  th,td{border:1px solid var(--border); padding:9px 13px; text-align:left; vertical-align:top;}
+  th{background:var(--panel); color:var(--head); font-weight:600;}
+  tr:nth-child(even) td{background:#141a23;}
+  td code{font-size:12px;}
+
+  blockquote{
+    border-left:3px solid var(--accent2); background:#181d28; margin:16px 0;
+    padding:12px 18px; border-radius:0 8px 8px 0; color:var(--muted);
+  }
+  .callout{border-radius:10px; padding:14px 18px; margin:16px 0; border:1px solid;}
+  .callout.warn{background:#251f10; border-color:#5a4a1a; color:#f0d68a;}
+  .callout.warn strong{color:var(--amber);}
+  .callout.note{background:#101f17; border-color:#1c4a30; color:#9fe6b4;}
+  .callout.note strong{color:var(--green);}
+
+  ul,ol{margin:10px 0; padding-left:24px;}
+  li{margin:6px 0;}
+
+  .pillrow{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 14px;}
+  .pill{font-size:12px; padding:3px 10px; border-radius:6px; background:var(--panel); border:1px solid var(--border); color:var(--txt);}
+  .pill.llm{border-color:#5a3a8a; color:#c9a9ff;}
+  .pill.det{border-color:#2f5a3a; color:#8fd6a0;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px 18px;}
+  .card h4{margin-top:0;}
+  .ok-li{color:#a7e3b0;} .warn-li{color:#f0d68a;} .fix-li{color:#a9cfff;}
+  .qcard{counter-reset:q; list-style:none; padding-left:0;}
+  .qcard li{background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; padding:12px 16px; margin:10px 0; counter-increment:q; position:relative; padding-left:46px;}
+  .qcard li::before{content:"?" ; position:absolute; left:14px; top:12px; color:var(--accent); font-weight:800; font-size:17px;}
+  footer{color:var(--muted); font-size:12.5px; border-top:1px solid var(--border); padding-top:18px; margin-top:40px;}
+  @media(max-width:900px){
+    nav{display:none} main{padding:24px 20px}
+    .grid2{grid-template-columns:1fr}
+  }
+  .tag-green{color:var(--green);font-weight:700}
+  .tag-amber{color:var(--amber);font-weight:700}
+  .tag-blue{color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="brand">Phân tích Multi-Agent LangGraph</div>
+  <div class="sub">Sample Co Revenue Bot · Outbound B2B Sales Flow v2.6</div>
+  <h2>Mục lục</h2>
+  <a href="#b1"><span class="n">1</span>Inventory</a>
+  <a href="#b2"><span class="n">2</span>State Schema</a>
+  <a href="#b3"><span class="n">3</span>Graph Architecture</a>
+  <a href="#b4"><span class="n">4</span>Agent Logic</a>
+  <a href="#b5"><span class="n">5</span>Tools</a>
+  <a href="#b6"><span class="n">6</span>Memory &amp; Persistence</a>
+  <a href="#b7"><span class="n">7</span>Multi-Agent Coordination</a>
+  <a href="#b8"><span class="n">8</span>Điểm mạnh &amp; Cải tiến</a>
+  <a href="#q"><span class="n">?</span>Câu hỏi cho team</a>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>Phân tích kỹ thuật hệ thống Multi-Agent LangGraph</h1>
+  <p><strong style="color:var(--head)">Dự án:</strong> AI-Driven Company / Sample Co Revenue Bot — tự động hóa <em>outbound B2B sales</em> cho SME Nhật, soạn email <strong>Keigo (kính ngữ)</strong>, có <strong>Human-in-the-Loop</strong> trước khi gửi.</p>
+  <p><strong style="color:var(--head)">Phạm vi quét:</strong> <code>backend/app/**</code> + <code>mcp-servers/**</code> + <code>backend/tests/**</code> (bỏ <code>.venv</code>, <code>frontend</code>).</p>
+  <div class="badges">
+    <span class="badge">LangGraph</span>
+    <span class="badge">FastAPI</span>
+    <span class="badge">AWS Bedrock · Claude 4.x</span>
+    <span class="badge">Postgres + pgvector</span>
+    <span class="badge">MCP (stdio)</span>
+    <span class="badge">18 nodes · 2 HITL gates</span>
+  </div>
+</header>
+
+<!-- ============ BƯỚC 1 ============ -->
+<section id="b1">
+  <h2 class="step"><span class="num">1</span>Inventory — vai trò từng file</h2>
+
+  <h3><code>backend/app/graph/</code> — Lõi orchestration</h3>
+  <table>
+    <tr><th>File</th><th>Vai trò</th></tr>
+    <tr><td><code>state.py</code></td><td>Định nghĩa <code>GraphState</code> (TypedDict) — shared state contract, namespace per-agent + reducer <code>operator.add</code> cho <code>errors</code>/<code>events</code>; helper <code>make_event</code>.</td></tr>
+    <tr><td><code>graph.py</code></td><td>Build &amp; compile <code>StateGraph</code>: 18 node, mọi edge (normal + conditional), phân nhánh theo <code>phase</code>, set <code>interrupt_before</code>.</td></tr>
+    <tr><td><code>runtime.py</code></td><td>Singleton <code>GraphRuntime</code> giữ compiled graph + <code>AsyncPostgresSaver</code> theo vòng đời app.</td></tr>
+    <tr><td><code>sequence.py</code></td><td>Chuỗi follow-up <code>default_4touch</code> (delay + góc tiếp cận mỗi touch).</td></tr>
+    <tr><td><code>senses_batch.py</code></td><td>Funnel batch: dedupe → pre-filter 2 tầng → contact discovery → spawn 1 workflow/lead.</td></tr>
+    <tr><td><code>edges/routing.py</code></td><td>Toàn bộ hàm conditional edge (routing tập trung, thuần dict, không LLM).</td></tr>
+  </table>
+
+  <h3><code>graph/nodes/</code> — Các node agent</h3>
+  <table>
+    <tr><th>File</th><th>Node(s)</th><th>Vai trò</th></tr>
+    <tr><td><code>ingest.py</code></td><td>ingest_lead</td><td>Khởi tạo state, <code>discovered</code>, emit <code>workflow.started</code> (không LLM).</td></tr>
+    <tr><td><code>senses.py</code></td><td>senses_structurer</td><td>Chuẩn hóa namespace <code>discovery</code>, bảo toàn field đã enrich.</td></tr>
+    <tr><td><code>profiler.py</code></td><td>profiler</td><td>Tính <code>fit_score</code> qua rubric + gBizINFO + LLM refine (Sonnet).</td></tr>
+    <tr><td><code>copywriter.py</code></td><td>keigo_copywriter</td><td>Soạn email Keigo (Opus) + RAG case study + Self-Refine; fallback template.</td></tr>
+    <tr><td><code>critic_gate.py</code></td><td>critic_gate</td><td>QA 2 tầng: grounding + Keigo QA → auto/needs_human/block.</td></tr>
+    <tr><td><code>hitl_mail.py</code></td><td>hitl_mail_gate</td><td>Interrupt HITL #1 — pause chờ người duyệt mail.</td></tr>
+    <tr><td><code>compliance.py</code></td><td>compliance_guard</td><td>Chốt pháp lý: suppression + footer 特電法 + opt-out token (không LLM).</td></tr>
+    <tr><td><code>outbound.py</code></td><td>outbound_sender</td><td>Gửi SMTP Titan idempotent (hoặc mock/form), ghi touch + lịch follow-up.</td></tr>
+    <tr><td><code>wait_response.py</code></td><td>wait_response</td><td>(P2) Sleep chờ reply/timeout.</td></tr>
+    <tr><td><code>engagement.py</code></td><td>followup_scheduler, conversation_handler</td><td>Tăng bước follow-up; phân loại intent reply đa nhãn + soạn reply (SDR).</td></tr>
+    <tr><td><code>closing.py</code></td><td>pitch_architect, hitl_proposal_gate, notify_closer</td><td>(P2 stub) Proposal → HITL #2 → báo Closer.</td></tr>
+    <tr><td><code>pools.py</code></td><td>cold_pool, nurture_pool, archive, human_escalation</td><td>Node terminal/side, set <code>pipeline_status</code>.</td></tr>
+  </table>
+
+  <h3><code>llm/</code> · <code>tools/</code> · <code>services/</code> · <code>core/</code> · <code>mcp-servers/</code></h3>
+  <table>
+    <tr><th>File</th><th>Vai trò</th></tr>
+    <tr><td><code>llm/client.py</code></td><td>Hàm <code>invoke()</code> gọi Bedrock Messages API (effort, structured output, prompt caching); boto3 chạy trong thread.</td></tr>
+    <tr><td><code>llm/routing.py</code></td><td>Map <code>agent → (tier, effort, max_tokens)</code> + ngưỡng prompt-cache.</td></tr>
+    <tr><td><code>llm/cost.py</code></td><td>Tính chi phí JPY, ghi <code>node_traces</code>/<code>cost_daily_rollup</code>, circuit breaker ngân sách.</td></tr>
+    <tr><td><code>llm/prompt_repo.py</code> · <code>embed.py</code></td><td>Load prompt versioned (cache 5'); Titan embedding cho RAG.</td></tr>
+    <tr><td><code>tools/mcp_client.py</code></td><td>Gọi tool MCP qua <strong>stdio spawn-per-call</strong>.</td></tr>
+    <tr><td><code>tools/internal/*</code></td><td><code>rag</code>, <code>smtp_sender</code>, <code>suppression</code>, <code>contact_discovery</code>, <code>dedupe</code>, <code>prefilter</code>, <code>normalize</code>, <code>excel_loader</code>, <code>imap_poller</code>.</td></tr>
+    <tr><td><code>services/workflow_service.py</code></td><td><strong>Runner</strong>: invoke/resume graph, upsert <code>workflows</code>, publish SSE, dispatch follow-up.</td></tr>
+    <tr><td><code>services/senses_service.py</code></td><td>Scan houjin / import Excel ở background, track <code>senses_scan_jobs</code>.</td></tr>
+    <tr><td><code>core/config.py</code> · <code>bedrock.py</code> · <code>database.py</code></td><td>Settings (env); health-check Bedrock; async SQLAlchemy engine.</td></tr>
+    <tr><td><code>mcp-servers/japan-corp-api</code> · <code>scraper</code></td><td>MCP servers (FastMCP/stdio): houjin/gBizINFO/homepage; crawl website trích email.</td></tr>
+    <tr><td><code>tests/test_graph_flow.py</code></td><td>Test interrupt/resume: seed → pause → approve → sent → END; reject → loop copywriter.</td></tr>
+  </table>
+</section>
+
+<!-- ============ BƯỚC 2 ============ -->
+<section id="b2">
+  <h2 class="step"><span class="num">2</span>State Schema</h2>
+  <p>Chỉ có <strong>một</strong> state schema: <code>GraphState</code> (<code>graph/state.py</code>). Toàn bộ multi-agent dùng chung <strong>một shared state</strong> — không có subgraph state riêng.</p>
+  <pre><code>class GraphState(TypedDict, total=False):   # total=False → mọi field optional
+    # ── Metadata luồng ──
+    workflow_id: str
+    thread_id: str
+    current_node: AgentNodeName          # Literal[18 tên node]
+    pipeline_status: PipelineStatusName  # Literal[13 trạng thái]
+    segment_key: str
+
+    # ── Namespace mỗi Agent ghi (dict tự do, merge thủ công) ──
+    discovery:  dict[str, Any]   # Senses:  company_name, contact_channel, pain_points_raw
+    profile:    dict[str, Any]   # Profiler: fit_score, subscores, recommended_case_study_id
+    outreach:   dict[str, Any]   # Copywriter: subject_line, pitch_mail_draft, revision_count
+    approvals:  dict[str, Any]   # HITL: mail_status, mail_reviewer_notes, proposal_status
+    execution:  dict[str, Any]   # Outbound: message_id, delivery, customer_response
+    grounding:  dict[str, Any]   # Critic: claims, violations, grounded
+    critic:     dict[str, Any]   # Critic: keigo_score, gate_status, confidence
+    autonomy:   dict[str, Any]   # Critic: risk_tier, decision_mode, audit_sampled
+    engagement: dict[str, Any]   # Outbound/followup: sequence_step, touches, next_followup_at
+    conversation: dict[str, Any] # SDR: intent[], thread[], booking_status
+    compliance: dict[str, Any]   # Compliance: suppression_hit, opt_out_token, send_idempotency_key
+    proposal:   dict[str, Any]
+
+    # ── Reducer APPEND ──
+    errors: Annotated[list[dict[str, Any]], operator.add]
+    events: Annotated[list[dict[str, Any]], operator.add]
+
+    # ── Internal (điều khiển routing) ──
+    mode: str                    # from_profile_seed | from_listing | manual_discovery
+    profile_seed: dict[str, Any]
+    raw_listing: dict[str, Any]
+    duplicate: bool</code></pre>
+
+  <h3>Reducers được dùng</h3>
+  <table>
+    <tr><th>Field</th><th>Reducer</th><th>Hành vi</th></tr>
+    <tr><td><code>events</code>, <code>errors</code></td><td><code>Annotated[list, operator.add]</code></td><td><strong>Append</strong> — mỗi node trả <code>events:[...]</code>, LangGraph nối thêm. Backbone của SSE streaming.</td></tr>
+    <tr><td>Mọi namespace còn lại</td><td><strong>Không reducer</strong> (mặc định ghi đè)</td><td>Node tự <code>{**state.get("x",{}), ...}</code> rồi return → <strong>merge thủ công trong node</strong>.</td></tr>
+  </table>
+  <div class="callout warn"><strong>⚠️ Lưu ý:</strong> <strong>Không dùng <code>add_messages</code></strong>. Hệ thống theo mô hình <em>state-machine pipeline</em> (mỗi node là một stage nghiệp vụ ghi vào namespace riêng), không phải mô hình "chat messages". <code>conversation.thread</code> đóng vai trò "messages" nhưng quản lý thủ công.</div>
+
+  <h3>Vì sao thiết kế như vậy?</h3>
+  <ol>
+    <li><strong>Namespace per-agent + ghi đè</strong>: tránh xung đột ghi (mỗi agent "sở hữu" một key). Pipeline gần như tuần tự nên merge thủ công đủ an toàn và dễ debug. Snapshot ánh xạ 1-1 với <code>workflows.state_snapshot</code> (JSONB) và <code>frontend/types</code>.</li>
+    <li><strong><code>operator.add</code> chỉ cho <code>events</code>/<code>errors</code></strong>: 2 thứ cộng dồn theo thời gian, nhiều node ghi → cần append. <code>events</code> được runner đọc theo slice <code>[prev_event_count:]</code> để fan-out SSE incremental.</li>
+    <li><strong><code>total=False</code></strong>: state khởi tạo tối thiểu, namespace xuất hiện dần khi node chạy → giảm coupling.</li>
+    <li><strong>Enum bằng <code>Literal</code></strong>: ràng buộc compile-time khớp Postgres enum để upsert không lỗi cast.</li>
+  </ol>
+</section>
+
+<!-- ============ BƯỚC 3 ============ -->
+<section id="b3">
+  <h2 class="step"><span class="num">3</span>Graph Architecture</h2>
+  <p>Một graph duy nhất: <code>build_outbound_graph(checkpointer, phase)</code> — <strong>"Outbound B2B Sales Flow v2.6"</strong>. Không có subgraph (các "agent" là node phẳng). <code>senses_batch.py</code> là <strong>pre-pipeline</strong> ngoài graph, mỗi lead sống sót mới <code>ainvoke</code>.</p>
+
+  <h3>Sơ đồ luồng (tuyến tính hóa — P2 đầy đủ)</h3>
+  <pre class="diagram">ENTRY → ingest_lead
+          │ route_ingest:  (mode=from_profile_seed | có profile_seed) ? → profiler
+          │                                          else            → senses_structurer
+          ▼
+   senses_structurer
+          │ route_after_discovery:
+          │   company_name rỗng/"不明"          → archive ───────────────► END
+          │   duplicate == True                → END
+          │   lead_temperature ∈ {hot,warm}    → profiler
+          │   else                             → cold_pool ─────────────► END
+          ▼
+      profiler
+          │ route_after_profiler (fit_score):
+          │   ≥60  → keigo_copywriter
+          │   40–59→ nurture_pool ────────────────────────────────────► END
+          │   &lt;40  → archive ────────────────────────────────────────► END
+          ▼
+  keigo_copywriter  ◀──────────────────────────┐ (Self-Refine / follow-up touch)
+          │ (normal edge)                       │
+          ▼                                      │
+     critic_gate                                 │
+          │ route_after_critic:                  │
+          │   block & revision&lt;3   → keigo_copywriter (sửa lại)
+          │   block & revision≥3   → human_escalation ─────────────────► END
+          │   needs_human          → hitl_mail_gate   ★ INTERRUPT #1
+          │   pass                 → compliance_guard
+          ▼
+   hitl_mail_gate  ★ interrupt_before — PAUSE chờ người duyệt
+          │ route_after_hitl_mail:
+          │   approved | edited            → compliance_guard
+          │   rejected & revision&lt;3        → keigo_copywriter (Self-Refine)
+          │   rejected & revision≥3        → human_escalation ──────────► END
+          │   pending                      → hitl_mail_gate (vẫn pause)
+          ▼
+  compliance_guard
+          │ route_after_compliance:
+          │   suppression_hit | thiếu footer → human_escalation ────────► END
+          │   else                            → outbound_sender
+          ▼
+  outbound_sender
+          │  [P1] → END
+          │  [P2] → wait_response
+          ▼
+    wait_response  ★ interrupt (P2)
+          │ route_after_wait_response:
+          │   có customer_response (≠no_reply) → conversation_handler
+          │   còn touch & chưa stop            → followup_scheduler → keigo_copywriter
+          │   else                             → END
+          ▼
+ conversation_handler
+          │ route_after_conversation:
+          │   booking confirmed | "interested" → pitch_architect
+          │   "decline"                        → archive ──────────────► END
+          │   else                             → hitl_mail_gate
+          ▼
+   pitch_architect → hitl_proposal_gate ★ interrupt #2
+          │ route_after_proposal_hitl:
+          │   approved → notify_closer → END
+          │   rejected → pitch_architect (làm lại)
+          │   pending  → hitl_proposal_gate (pause)
+          ▼
+        END</pre>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>Entry / Exit</h4>
+      <ul>
+        <li><strong>Entry:</strong> <code>ingest_lead</code></li>
+        <li><strong>Exit (END):</strong> cold_pool, nurture_pool, archive, human_escalation, outbound_sender (P1) / notify_closer (P2)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Điểm interrupt (HITL)</h4>
+      <ul>
+        <li><strong>P1:</strong> <code>[hitl_mail_gate]</code></li>
+        <li><strong>P2:</strong> <code>+ [hitl_proposal_gate, wait_response]</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Phase-aware (điểm thiết kế quan trọng)</h3>
+  <pre><code>if phase &gt;= 2:
+    g.add_edge("outbound_sender", "wait_response")      # mở vòng theo dõi reply
+    ...
+    interrupt_before += ["hitl_proposal_gate", "wait_response"]
+else:  # P1 (MVP / Demo)
+    g.add_edge("outbound_sender", END)                  # gửi xong là kết thúc
+    for terminal in (wait_response, followup_scheduler, conversation_handler,
+                     pitch_architect, hitl_proposal_gate, notify_closer):
+        g.add_edge(terminal, END)                       # node P2 thành terminal an toàn</code></pre>
+  <p>→ Cùng một code graph chạy được cả MVP (P1) lẫn full lifecycle (P2) chỉ bằng <code>settings.graph_phase</code>.</p>
+</section>
+
+<!-- ============ BƯỚC 4 ============ -->
+<section id="b4">
+  <h2 class="step"><span class="num">4</span>Agent Logic</h2>
+  <h3>Bảng routing model (<code>llm/routing.py</code>)</h3>
+  <table>
+    <tr><th>Agent key</th><th>Model tier</th><th>effort</th><th>max_tokens</th></tr>
+    <tr><td><code>senses</code></td><td>Haiku</td><td>low</td><td>1024</td></tr>
+    <tr><td><code>profiler</code></td><td>Sonnet</td><td>medium</td><td>2048</td></tr>
+    <tr><td><code>keigo_copywriter</code></td><td><strong>Opus</strong></td><td>medium</td><td>2048</td></tr>
+    <tr><td><code>critic_keigo_judge</code></td><td>Sonnet</td><td>low</td><td>1024</td></tr>
+    <tr><td><code>critic_grounding</code></td><td>Haiku</td><td>low</td><td>1024</td></tr>
+    <tr><td><code>sdr_classify</code></td><td>Haiku</td><td>low</td><td>1024</td></tr>
+    <tr><td><code>sdr_reply</code> / <code>followup</code></td><td>Sonnet</td><td>medium</td><td>2048</td></tr>
+    <tr><td><code>pitch_architect</code></td><td>Sonnet</td><td>medium</td><td>4096</td></tr>
+    <tr><td><code>planner</code></td><td>Opus</td><td>high</td><td>4096</td></tr>
+    <tr><td><em>(default)</em></td><td>Haiku</td><td>low</td><td>1024</td></tr>
+  </table>
+  <blockquote>Model IDs: <code>anthropic.claude-opus-4-8</code>, <code>claude-sonnet-4-6</code>, <code>claude-haiku-4-5</code>. Claude 4.x → <strong>không</strong> dùng <code>temperature</code>, điều khiển bằng <code>output_config.effort</code>.</blockquote>
+
+  <h3>4.1 · profiler <span class="pill llm">Sonnet</span></h3>
+  <ul>
+    <li><strong>Fallback:</strong> không có AWS creds → chỉ heuristic rubric.</li>
+    <li><strong>Persona:</strong> <em>"あなたは Sample Co の Profiler です… fit_score(0-100) と recommended_case_study_id を rubric に基づき判定。捏造禁止。JSONのみ。"</em></li>
+    <li><strong>Tools:</strong> MCP <code>lookup_corporate_registry</code> (gBizINFO) + <code>pick_case_study</code>.</li>
+    <li><strong>Output:</strong> schema <code>{fit_score, recommended_case_study_id, profile_rationale}</code>.</li>
+    <li><strong>Thoát:</strong> chạy 1 lần, không loop; LLM chỉ refine heuristic, lỗi → giữ heuristic.</li>
+  </ul>
+
+  <h3>4.2 · keigo_copywriter <span class="pill llm">Opus</span> — agent trung tâm</h3>
+  <ul>
+    <li><strong>System prompt:</strong> ghép động từ <code>prompt_repo</code>: <code>system_v1</code> + tone (kyoto/tokyo) + Case Study (RAG) + rule cứng (chỉ ROI catalog, cấm bịa, CTA=1, 無償PoC, です・ます調, chữ ký <code>{{sender_name}}</code>).</li>
+    <li><strong>RAG:</strong> <code>get_case_study</code> + <code>rag_search_case_studies</code> (pgvector + fallback).</li>
+    <li><strong>Self-Refine:</strong> có <code>mail_reviewer_notes</code> → <code>revision_count += 1</code>, prepend hướng dẫn sửa + previous_draft.</li>
+    <li><strong>Thoát loop:</strong> vòng keigo→critic→(block)→keigo chặn bởi <code>MAX_REVISIONS = 3</code> → quá 3 lần ⇒ <code>human_escalation</code>.</li>
+  </ul>
+
+  <h3>4.3 · critic_gate — gác cổng autonomy</h3>
+  <ul>
+    <li><strong>Tầng 1 grounding</strong> (deterministic): so % trong body với <code>roi_metrics</code> catalog → <code>roi_mismatch</code>.</li>
+    <li><strong>Tầng 2 Keigo QA</strong>: rule cứng (<code>必ず/100%/絶対/保証します…</code>) + soft issues (length, tone, cta, signature, language_mix) + <strong>LLM judge</strong> <span class="pill llm">Sonnet</span> chấm <code>keigo_score</code>.</li>
+    <li><strong>Quyết định:</strong> block / needs_human / pass + <code>risk_tier</code>, <code>confidence</code>, <code>audit_sampled</code> (10%).</li>
+  </ul>
+  <div class="callout warn"><strong>⚠️ P1 hard-code</strong> <code>decision_mode = "human"</code> → thực tế <strong>luôn</strong> ra <code>needs_human</code> (trừ khi block). Nhánh "auto-send" (<code>pass</code>) là <em>dead code</em> ở P1.</div>
+
+  <h3>4.4 · conversation_handler (SDR, P2)</h3>
+  <ul>
+    <li>Phân loại intent đa nhãn: keyword + LLM <span class="pill llm">Haiku</span> khi có creds.</li>
+    <li><strong>Safety:</strong> <code>pricing_question</code>/<code>objection</code> luôn cần người → route về <code>hitl_mail_gate</code>.</li>
+    <li><code>interested</code> &amp; không nhạy cảm → đề xuất 3 slot booking.</li>
+  </ul>
+
+  <h3>Node KHÔNG dùng LLM <span class="pill det">deterministic</span></h3>
+  <div class="pillrow">
+    <span class="pill det">ingest_lead</span><span class="pill det">senses_structurer</span><span class="pill det">hitl_mail_gate</span>
+    <span class="pill det">compliance_guard</span><span class="pill det">outbound_sender</span><span class="pill det">wait_response</span>
+    <span class="pill det">followup_scheduler</span><span class="pill det">cold/nurture/archive/escalation</span>
+  </div>
+  <p>Đều thuần Python → tăng độ tin cậy &amp; giảm cost.</p>
+</section>
+
+<!-- ============ BƯỚC 5 ============ -->
+<section id="b5">
+  <h2 class="step"><span class="num">5</span>Tools</h2>
+  <p><strong>2 lớp tool:</strong> (A) MCP tools (process ngoài, stdio) và (B) internal tools (in-process). Lưu ý: <strong>không</strong> bind kiểu <code>llm.bind_tools()</code> — node tự gọi tool rồi đưa kết quả vào prompt (orchestrator gọi tool thủ công).</p>
+
+  <h3>A · MCP tools</h3>
+  <table>
+    <tr><th>Tool</th><th>Input</th><th>Output</th><th>Side effect / Error</th></tr>
+    <tr><td><code>search_houjin_directory</code></td><td>kind, pref_name, city_name, name, address, page</td><td>{companies[], has_more}</td><td>HTTP scrape houjin.info; lỗi → <code>{"error":...}</code> (không raise)</td></tr>
+    <tr><td><code>lookup_corporate_registry</code></td><td>{corporate_number}</td><td>{found, capital_yen, industry_label…}</td><td>gBizINFO API (cần token); thiếu → degrade</td></tr>
+    <tr><td><code>find_company_homepage</code></td><td>{company_name, address, corporate_number}</td><td>{homepage_url}</td><td>gBizINFO → Google CSE fallback; lọc blocklist SNS/map</td></tr>
+    <tr><td><code>crawl_corporate_site</code></td><td>{base_url}</td><td>{emails[], signals{}}</td><td>HTTP crawl + BeautifulSoup; loại asset</td></tr>
+  </table>
+  <div class="callout warn"><strong>MCP transport:</strong> <code>call_mcp_tool</code> <strong>spawn process mới mỗi lần gọi</strong> (spawn → initialize → call_tool → đóng). Đơn giản, đúng cho volume P1 nhưng tốn overhead.</div>
+
+  <h3>B · Internal tools (in-process)</h3>
+  <h4>send_outbound_email <code>smtp_sender.py</code></h4>
+  <ul>
+    <li><strong>Input:</strong> to_email, subject, body, workflow_id, corporate_number, idempotency_key, opt_out_token, in_reply_to?</li>
+    <li><strong>Output:</strong> {message_id, sent_real, deduped, error}</li>
+    <li><strong>Side effect:</strong> (1) đọc <code>send_log</code> idempotent (key đã sent → no-op); (2) SMTP Titan SSL:465 hoặc <strong>MOCK</strong>; (3) footer 特電法 + <code>List-Unsubscribe</code>; (4) INSERT <code>send_log</code> ON CONFLICT DO NOTHING.</li>
+    <li><strong>Error:</strong> bắt exception SMTP → ghi <code>status='error'</code>, không raise.</li>
+  </ul>
+  <div class="grid2">
+    <div class="card"><h4>check_suppression</h4><p>SELECT <code>suppression_list</code> → {suppressed, reason}. Khóa: 法人番号 / tên chuẩn hóa.</p></div>
+    <div class="card"><h4>rag_search_case_studies</h4><p>embed (Titan) → pgvector <code>search_case_study_chunks</code>; rỗng → fallback fetch theo CS id.</p></div>
+    <div class="card"><h4>dedupe / prefilter / discover_contact</h4><p>Deterministic; side effect chính R/W <code>lead_dedupe_index</code>. Trả tuple <code>(passed, reason)</code> thay vì raise.</p></div>
+    <div class="card"><h4>record_cost</h4><p>INSERT <code>node_traces</code> + upsert <code>cost_daily_rollup</code>. <code>try/except</code> nuốt lỗi — không chặn luồng chính.</p></div>
+  </div>
+</section>
+
+<!-- ============ BƯỚC 6 ============ -->
+<section id="b6">
+  <h2 class="step"><span class="num">6</span>Memory &amp; Persistence</h2>
+  <h3>Checkpointer</h3>
+  <p><strong>Loại:</strong> <code>AsyncPostgresSaver</code> (production) — <code>runtime.py</code>. Test dùng <code>MemorySaver</code>.</p>
+  <pre><code>self._saver_cm = AsyncPostgresSaver.from_conn_string(settings.checkpointer_dsn)
+self.saver = await self._saver_cm.__aenter__()
+await self.saver.setup()                          # tạo bảng checkpoint
+self.graph = build_outbound_graph(self.saver, settings.graph_phase)</code></pre>
+  <p><code>checkpointer_dsn</code> = <code>database_url</code> đã bỏ <code>+asyncpg</code> (psycopg dùng driver khác). Saver mở 1 lần lúc startup, đóng lúc shutdown.</p>
+
+  <h3>Thread management</h3>
+  <ul>
+    <li><strong>1 workflow = 1 <code>thread_id</code> = <code>workflow_id</code> (UUID)</strong>. Config <code>{"configurable": {"thread_id": workflow_id}}</code>.</li>
+    <li><strong>Spawn:</strong> <code>create_from_seed</code> → <code>ainvoke(initial, config)</code> → chạy tới interrupt.</li>
+    <li><strong>Resume HITL:</strong> <code>aupdate_state(config, patch)</code> → <code>ainvoke(None, config)</code> chạy tiếp từ checkpoint.</li>
+    <li><strong>Cron:</strong> <code>dispatch_followups</code> tìm thread <code>wait_response</code> tới hạn → resume.</li>
+  </ul>
+
+  <h3>Reset hay persist?</h3>
+  <ul>
+    <li><strong>Persist hoàn toàn:</strong> state mỗi thread sống xuyên restart; HITL pause kéo dài giờ/ngày vẫn resume đúng ngữ cảnh.</li>
+    <li><strong>Không reset trong vòng đời workflow:</strong> chỉ append/merge.</li>
+    <li><strong>Mỗi lead độc lập:</strong> khác <code>thread_id</code> → state cô lập, không chia sẻ memory chéo.</li>
+    <li><strong>Read model song song:</strong> ngoài checkpoint, runner upsert bảng <code>workflows</code> (hot fields + <code>state_snapshot</code> JSONB) để API/Dashboard query nhanh.</li>
+  </ul>
+</section>
+
+<!-- ============ BƯỚC 7 ============ -->
+<section id="b7">
+  <h2 class="step"><span class="num">7</span>Multi-Agent Coordination</h2>
+  <div class="grid2">
+    <div class="card"><h4>Có bao nhiêu agent?</h4><p><strong>18 node</strong>, trong đó <strong>~5 node gọi LLM</strong> (profiler, keigo_copywriter, critic, conversation_handler, [P2] pitch_architect/planner). Còn lại deterministic.</p></div>
+    <div class="card"><h4>Pattern</h4><p><strong>Sequential State-Machine</strong> (blackboard) — <strong>KHÔNG</strong> phải Supervisor/Network. Không agent nào tự chọn agent kế tiếp bằng reasoning; routing nằm ở code.</p></div>
+  </div>
+  <h3>Cách agent giao tiếp</h3>
+  <ul>
+    <li><strong>Shared state qua namespace</strong> (blackboard pattern) — agent A ghi <code>state["profile"]</code>, agent B đọc. KHÔNG message passing / handoff tool.</li>
+    <li><strong>Không</strong> dùng <code>Command(goto=...)</code> hay handoff-tool kiểu swarm; chuyển control hoàn toàn qua conditional edges.</li>
+    <li><strong>Song song?</strong> Không ở cấp graph (mỗi thread tuần tự); chỉ ở cấp <strong>batch</strong> — <code>senses_service</code> spawn nhiều workflow độc lập (asyncio tasks).</li>
+  </ul>
+  <h3>Human-in-the-Loop (tính năng trọng tâm)</h3>
+  <p>2 điểm interrupt: <code>hitl_mail_gate</code> (duyệt mail — P1) &amp; <code>hitl_proposal_gate</code> (duyệt proposal — P2), qua <code>interrupt_before</code>.</p>
+  <pre class="diagram">ainvoke(seed) ─▶ chạy tới interrupt_before=hitl_mail_gate ─▶ PAUSE (snap.next=("hitl_mail_gate",))
+     │
+     ▼  runner: upsert workflows(pending_approval) + SSE hitl.requested
+   [người duyệt]  POST /approvals/{wid} {decision, notes}
+     │
+     ▼  aupdate_state(approvals) ─▶ ainvoke(None) ─▶ resume ─▶ route_after_hitl_mail ─▶ …</pre>
+  <p>Critic Gate là <strong>"AI reviewer" tầng trước HITL</strong>: tự chặn mail bịa/cấm trước khi tốn công người.</p>
+</section>
+
+<!-- ============ BƯỚC 8 ============ -->
+<section id="b8">
+  <h2 class="step"><span class="num">8</span>Điểm mạnh &amp; Cải tiến</h2>
+
+  <h3><span class="tag-green">✅</span> Làm tốt</h3>
+  <ul>
+    <li class="ok-li"><strong>Tách routing khỏi node</strong>: gom vào <code>edges/routing.py</code>, thuần dict, dễ test.</li>
+    <li class="ok-li"><strong>Graceful degradation xuyên suốt</strong>: LLM/MCP/SMTP đều có fallback (template/heuristic/mock) → chạy local không cần AWS/DB đầy đủ.</li>
+    <li class="ok-li"><strong>HITL + Critic Gate 2 tầng</strong>: chống bịa ROI trước khi tốn người; Self-Refine có trần chống loop vô hạn.</li>
+    <li class="ok-li"><strong>Idempotency &amp; compliance nghiêm túc</strong>: send_log key, footer 特電法, List-Unsubscribe, opt-out token, suppression.</li>
+    <li class="ok-li"><strong>Phase-aware graph</strong>: 1 codebase phục vụ MVP &amp; full lifecycle.</li>
+    <li class="ok-li"><strong>Cost governance</strong>: node_traces + circuit breaker ngân sách.</li>
+    <li class="ok-li"><strong>Read model song song</strong>: denormalize <code>workflows</code> để API nhanh.</li>
+  </ul>
+
+  <h3><span class="tag-amber">⚠️</span> Điểm có thể cải thiện</h3>
+  <ul>
+    <li class="warn-li"><strong>MCP spawn-per-call</strong>: khởi tạo process mỗi lần gọi → overhead lớn khi batch (50 lead × nhiều tool).</li>
+    <li class="warn-li"><strong>Merge namespace thủ công</strong>: dễ race nếu sau này có node song song ghi cùng key.</li>
+    <li class="warn-li"><strong><code>critic_gate</code> tính trùng</strong>: risk_tier/confidence/decision_mode tính 2 lần; <code>decision_mode="human"</code> khiến auto-send là dead code.</li>
+    <li class="warn-li"><strong>Grounding chưa khép kín</strong>: chỉ check ROI bằng regex %; claim phi-số chưa verify deterministic.</li>
+    <li class="warn-li"><strong><code>handle_inbound_reply</code> hard-code <code>"interested"</code></strong>: mọi reply đều coi là interested → sai khi từ chối/OOO.</li>
+    <li class="warn-li"><strong>Scraping selector giòn</strong>: houjin.info parse HTML best-effort, dễ vỡ; thiếu retry/backoff rõ ràng.</li>
+    <li class="warn-li"><strong>Serialize <code>default=str</code></strong>: có thể nuốt lỗi kiểu dữ liệu âm thầm.</li>
+  </ul>
+
+  <h3><span class="tag-blue">🔧</span> Gợi ý cụ thể (kèm code)</h3>
+  <h4>(a) MCP persistent session pool — tránh spawn mỗi call</h4>
+  <pre><code>class MCPSessionPool:
+    def __init__(self):
+        self._sessions: dict[str, ClientSession] = {}
+        self._locks: dict[str, asyncio.Lock] = {}
+
+    async def call(self, server: str, tool: str, args: dict) -&gt; dict:
+        lock = self._locks.setdefault(server, asyncio.Lock())
+        async with lock:                       # serialize trên 1 session/server
+            session = self._sessions.get(server)
+            if session is None:
+                session = await self._open(server)   # spawn 1 lần, cache
+                self._sessions[server] = session
+            result = await session.call_tool(tool, args)
+        return _parse(result)</code></pre>
+
+  <h4>(b) Dùng reducer cho namespace hay-ghi-đồng-thời</h4>
+  <pre><code>def merge_dict(left: dict, right: dict) -&gt; dict:
+    return {**(left or {}), **(right or {})}
+
+class GraphState(TypedDict, total=False):
+    engagement: Annotated[dict[str, Any], merge_dict]   # field nhiều node đụng
+    # node chỉ cần return {"engagement": {"sequence_step": n}} — không cần {**state[...]}</code></pre>
+
+  <h4>(c) Dọn critic_gate — tính 1 lần, bỏ dead code</h4>
+  <pre><code>risk_tier = _risk_tier(profile, cs_id)
+confidence = round(0.4 + (0.3 if grounded else 0.0) + 0.3 * (keigo_score / 100), 3)
+hard = bool(grounding_violations or rule_violations)
+
+if hard or keigo_score &lt; _KEIGO_BLOCK_SCORE:
+    gate_status = "block"
+elif risk_tier == "high" or confidence &lt; (settings.autonomy_tau_auto or 0.85):
+    gate_status = "needs_human"
+else:
+    gate_status = "pass" if settings.autonomy_allow_auto else "needs_human"
+decision_mode = "auto" if gate_status == "pass" else "human"</code></pre>
+
+  <h4>(d) Phân loại reply thật trong handle_inbound_reply</h4>
+  <pre><code>intents = await _llm_classify(reply_text) or _classify(reply_text)
+resp = ("interested" if "interested" in intents
+        else "declined" if "decline" in intents
+        else "replied")
+patch = {"execution": {**snap.values.get("execution", {}), "customer_response": resp}}</code></pre>
+</section>
+
+<!-- ============ CÂU HỎI ============ -->
+<section id="q">
+  <h2 class="step"><span class="num">?</span>Câu hỏi cho team (chỗ chưa rõ ý định)</h2>
+  <ol class="qcard">
+    <li><strong>Critic auto-send:</strong> <code>decision_mode</code> hard-code <code>"human"</code> ở P1 (nhánh pass/auto-send không bao giờ chạy). Chủ đích an toàn cho MVP hay TODO chưa nối với learning-flywheel (trust segment) ở P2?</li>
+    <li><strong><code>segment_key</code> &amp; <code>planner</code>:</strong> state có <code>segment_key</code>, routing có model <code>planner</code> (Opus) nhưng <strong>không thấy node planner đăng ký</strong>. Sẽ là node mới hay đã gỡ?</li>
+    <li><strong>MCP persistent vs spawn:</strong> spawn-per-call là tạm thời cho P1 — có ràng buộc gì (stateless server? đa tiến trình?) khiến chưa dùng session pool ngay?</li>
+    <li><strong><code>raw_listing</code> vs <code>discovery</code>:</strong> <code>senses_structurer</code> đọc <code>raw_listing</code> bù field, nhưng <code>senses_batch</code> build sẵn <code>discovery</code>. Khi nào <code>raw_listing</code> thực sự được set?</li>
+    <li><strong><code>wait_response</code> timeout:</strong> 14 ngày (<code>WAIT_RESPONSE_TIMEOUT_DAYS</code>) được enforce ở đâu — cron <code>dispatch_followups</code>, hay chưa có cơ chế nào?</li>
+  </ol>
+</section>
+
+<footer>
+  Báo cáo phân tích kỹ thuật — <strong>Outbound B2B Sales Flow v2.6</strong> · LangGraph Multi-Agent.
+  Sinh tự động từ quét source <code>backend/app/**</code>, <code>mcp-servers/**</code>, <code>backend/tests/**</code>.
+</footer>
+</main>
+</div>
+</body>
+</html>
